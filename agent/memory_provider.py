@@ -138,6 +138,9 @@ class MemoryProvider(ABC):
         sink per call. Emissions are not buffered: a notice fired while no sink is attached is dropped,
         so on gateway surfaces (the sink is wired per turn, after the build) an emit during
         ``initialize()`` itself does not reach the user — mid-session degradations after the wiring do.
+        A provider can clear its notice after recovery with ``notice_clear_callback(key)``.
+        ``cwd`` and ``agent_workspace`` preserve logical remote paths. Use ``workspace_backend``
+        to distinguish a remote workspace from a directory on the Hermes host.
         """
 
     def unavailable_reason(self) -> str:
