@@ -129,6 +129,11 @@ def _memory_provider_init_kwargs(agent, platform) -> dict[str, Any]:
     # Documented in MemoryProvider.initialize: forks tell their shape apart by platform + parent.
     if getattr(agent, "_parent_session_id", None):
         kwargs["parent_session_id"] = agent._parent_session_id
+    for key, attr in (("notice_callback", "_emit_notice"),
+                      ("notice_clear_callback", "_emit_notice_clear")):
+        callback = getattr(agent, attr, None)
+        if callable(callback):
+            kwargs[key] = callback
     if kwargs["platform"] == "cli":
         kwargs["warning_callback"] = agent._emit_warning
         kwargs["status_callback"] = agent._emit_status
@@ -138,7 +143,6 @@ def _memory_provider_init_kwargs(agent, platform) -> dict[str, Any]:
     # picked up; with no sink attached it no-ops — emissions are NOT buffered, so a notice fired during
     # ``initialize()`` on a gateway surface (the sink is wired per turn, after the build) is dropped,
     # while mid-session degradations after the wiring are delivered.
-    kwargs["notice_callback"] = agent._emit_notice
     kwargs.update(_stored_transcript_kwargs(agent))
     # Session title (e.g. honcho derives chat-scoped session keys from it).
     if agent._session_db:
