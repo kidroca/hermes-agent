@@ -184,6 +184,9 @@ apps/docs/public/api/plugins-meta.json
 apps/docs/public/api/automation-blueprints-index.json
 models-dev-upstream/
 
+# Personal memory-bank routing belongs to the local checkout, not collaborators.
+/.hindsight/
+
 # Local editor / agent tooling (machine-specific; keep in global config, not the repo)
 .codex/
 .cursor/
