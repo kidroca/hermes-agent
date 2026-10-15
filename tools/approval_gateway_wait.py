@@ -28,13 +28,17 @@ class _ApprovalEntry:
     __slots__ = ("authority", "cancelled", "card_deny_only", "data", "event", "expired", "identity", "observers",
                  "owner", "reason", "result", "settle")
 
-    def __init__(self, data: dict):
+    def __init__(self, data: dict, *, session_key: str | None = None):
         self.owner = None
         # Coalescing key: a digest of what will EXECUTE (set by the waiter), not just the possibly
         # redacted text in ``data``. Kept off ``data`` like ``authority``.
         self.identity = _identity_digest(data.get("command", ""))
         self.event = threading.Event()
         self.data = dict(data)
+        self.data.pop("display_context", None)
+        from tools.approval_display import capture_display_context
+        if display := capture_display_context(session_key):
+            self.data["display_context"] = display
         self.data.setdefault("request_id", uuid.uuid4().hex)
         # Born Deny-only: a card tap may only deny until a renderer proves its card shows the whole
         # command (#62359), so no tap can approve an entry in the window before its card is drawn.
@@ -191,7 +195,7 @@ def _await_gateway_decision(session_key: str, notify_cb, approval_data: dict, *,
     from tools.approval_notify_lease import current
     owner = current(session_key)
     keys = list(approval_data.get("pattern_keys") or [])
-    entry = _ApprovalEntry(approval_data)
+    entry = _ApprovalEntry(approval_data, session_key=session_key)
     if identity is not None:
         # Two commands that render alike after redaction must not share one session/always answer.
         entry.identity = _identity_digest(identity)
@@ -268,7 +272,10 @@ def _await_gateway_decision(session_key: str, notify_cb, approval_data: dict, *,
         _ctx._fire_approval_hook("pre_approval_request", **payload)
         # Bridges sync agent thread → async gateway.
         try:
-            notify_cb(dict(entry.data))
+            notice = dict(entry.data)
+            if "display_context" in notice:
+                notice["display_context"] = dict(notice["display_context"])
+            notify_cb(notice)
             approval_published()
             # Bounded delivery trace (#138133): the notifier completed without raising, which is
             # the last record the wait side has of the prompt until it settles. Correlation only —
