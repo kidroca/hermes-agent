@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.session_persistence import SessionPersistenceMixin
-import hermes_state_registry as registry
+from persistence.sqlite import _registry as registry
 from tui_gateway import server
 
 
@@ -33,16 +33,16 @@ def test_submit_recovery_reaches_prepared_turn(tmp_path, monkeypatch, profile):
     monkeypatch.setattr(server, "_hermes_home", str(launch))
     monkeypatch.setattr(server, "_db", None)
     monkeypatch.setattr(server, "_db_error", None)
-    opener = registry._open_session_db
+    opener = registry._open_holder
     def fail(path):
         raise sqlite3.OperationalError("database is locked")
-    monkeypatch.setattr(registry, "_open_session_db", fail)
+    monkeypatch.setattr(registry, "_open_holder", fail)
     assert server._get_db() is None
     if profile:
         with pytest.raises(RuntimeError, match="profile session store unavailable"):
             server._open_profile_session_db(home)
     agent = OfflineAgent(None, "recover")
-    monkeypatch.setattr(registry, "_open_session_db", opener)
+    monkeypatch.setattr(registry, "_open_holder", opener)
     initial_agent = OfflineAgent(None, "recover")
     session = {"session_key": "recover", "agent": initial_agent, "history": [],
                "history_lock": threading.Lock(), "cwd": str(tmp_path),
@@ -74,9 +74,10 @@ def test_submit_recovery_reaches_prepared_turn(tmp_path, monkeypatch, profile):
         assert agent._session_db is not None
         db = agent._session_db
         assert agent._owns_session_db is profile
-        assert db.db_path == home / "state.db"
+        assert db is agent.persistence
+        assert db.scope.profile_dir == home
         messages = agent.run_conversation(prepared[1])
-        assert [(m["role"], m["content"]) for m in db.get_messages("recover")] == [
+        assert [(m.role, m.content) for m in db.messages.read_transcript("recover")] == [
             (m["role"], m["content"]) for m in messages]
         generation = registry._generations[(home / "state.db").resolve()]
         refs = generation.refcount
@@ -93,10 +94,10 @@ def test_submit_recovery_reaches_prepared_turn(tmp_path, monkeypatch, profile):
             assert (home / "state.db").resolve() not in registry._generations
         else:
             assert db is server._get_db()
-            assert db.get_session("recover") is not None
+            assert db.sessions.get("recover") is not None
         agent._session_db = None
         if profile:
-            monkeypatch.setattr(registry, "_open_session_db", fail)
+            monkeypatch.setattr(registry, "_open_holder", fail)
             with pytest.raises(RuntimeError, match="profile session store unavailable"):
                 server._prepare_turn_input("sid", session, st, "not admitted", [])
             assert not events  # fail-closed errors do not get a duplicate warning

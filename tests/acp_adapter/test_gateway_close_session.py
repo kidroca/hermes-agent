@@ -91,31 +91,31 @@ async def test_detach_ends_the_idle_acp_row_and_keeps_its_history(tmp_path, monk
     from gateway.session_authority import initialize_session_authority
     from gateway.session_controls import AuthorityConnection
     from gateway.session_local import create_local_session
-    from hermes_state_local import local_receipt
+    from tests.fixtures.storage_seed import seed_messages
 
     monkeypatch.setattr(run, '_load_gateway_config', lambda: {'platform_toolsets': {'acp': []}})
     store = SessionStore(tmp_path / 'sessions', GatewayConfig())
-    runner = SimpleNamespace(session_store=store, _session_db=store._db, adapters={}, _draining=False,
+    runner = SimpleNamespace(session_store=store, _session_db=store.persistence, adapters={}, _draining=False,
                              _cached_agent_for=lambda route: None)
     runner._adapter_for_source = lambda source: runner.adapters.get(source.platform)
-    authority = await initialize_session_authority(runner, profile_id='fixture', instance_id='owner')
-    db = authority.db
+    authority = await initialize_session_authority(runner, profile_id=str(tmp_path), instance_id='owner')
+    db = authority.persistence
     try:
-        editor = AuthorityConnection(authority, object(), {'user_id': 'human', 'profile_id': 'fixture'})
+        editor = AuthorityConnection(authority, object(), {'user_id': 'human', 'profile_id': str(tmp_path)})
         ref = create_local_session(authority, editor.actor, {'request_id': 'editor', 'source': 'acp',
                                                              'cwd': str(tmp_path), 'model': 'frozen',
                                                              'toolsets': []})
-        row = local_receipt(db, ref.session_id)['entry']['session_id']
-        db.append_message(row, 'user', 'retained')
+        row = ref.session_id
+        seed_messages(db, row, {'role': 'user', 'content': 'retained'})
         resumed = await editor.dispatch({'id': 1, 'method': 'session.resume',
                                          'params': {'session_id': ref.session_id}})
         detached = await editor.dispatch({'id': 2, 'method': 'session.detach', 'params': {
             'session_id': ref.session_id, 'subscription_id': resumed['result']['subscription_id']}})
 
         assert detached['result']['detached'] is True
-        ended = db.get_session(row)
-        assert ended['ended_at'] is not None and ended['end_reason'] == 'acp_disconnect'
-        assert [m['content'] for m in db.get_messages(row)] == ['retained']
+        ended = db.sessions.get(row)
+        assert ended.ended_at is not None and ended.end_reason == 'acp_disconnect'
+        assert [m.content for m in db.messages.read_transcript(row)] == ['retained']
     finally:
         store.close_all_db_handles()
 

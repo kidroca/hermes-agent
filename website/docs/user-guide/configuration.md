@@ -3092,6 +3092,7 @@ browser:
   # Chromium-family browser (as /browser connect does) instead of launching one.
   cdp_url: ""
   cdp_endpoint: ""               # Compatibility alias; cdp_url wins when both are set
+  cdp_activity_dir: ""           # Optional directory for external browser watchdogs to read activity leases
   cdp_auto_launch: false         # Opt in to launching a helper only on actual browser use
   cdp_launch_command: []         # Example: ["/path/to/start-cdp", "--port", "9222"]
   # Discovery/tool availability never probes or launches. Actual use first probes

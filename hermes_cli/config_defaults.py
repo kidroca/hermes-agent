@@ -316,8 +316,7 @@ DEFAULT_CONFIG = {
         # Remote-backend sync-back refuses to extract a downloaded state archive larger than this
         # (bytes); raise it for a ~/.hermes tree that legitimately exceeds 2 GiB.
         "sync_back_max_bytes": 2 * 1024 * 1024 * 1024,
-        # false skips the teardown download (e.g. a persistent SSH host that keeps its files).
-        "sync_back": True,
+        "sync_back": True,  # false skips the teardown download on a persistent remote
         # HOME for host tool subprocesses: "auto" = host keeps the real OS-user HOME, containers use
         # HERMES_HOME/home; "real" = force real HOME; "profile" = force HERMES_HOME/home when it
         # exists (strict per-profile isolation).
@@ -423,8 +422,7 @@ DEFAULT_CONFIG = {
         # headed: visible Chromium window (local); skips per-turn cleanup, idle reaper still applies
         "headed": False,
         "allow_private_urls": False,  # legacy security.allow_private_urls; local/sidecar Chromium ignore it
-        # "auto"/"chrome" = Chromium; "lightpanda" = faster, screenshot-free sessions.
-        # Ignored while a cloud provider, cdp_url or use_real_profile is active.
+        # Local only: "auto"/"chrome" = Chromium, "lightpanda" = faster, screenshot-free sessions.
         "engine": "auto",
         # Chromium binary for local sessions. "" = pm's chromium (`hermes pm install chromium`), the
         # Docker image's build, else a system chromium where pm builds none (Termux).

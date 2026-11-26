@@ -93,7 +93,7 @@ def _sync_back_enabled() -> bool:
     try:
         raw = ((load_config() or {}).get("terminal") or {}).get(_SYNC_BACK_KEY)
     except Exception as exc:  # an unreadable config must not silently drop remote changes
-        logger.warning("sync_back: config unreadable, keeping sync-back on: %s", exc)
+        logger.warning("sync_back: config unreadable, keeping sync-back on: %s", exc, exc_info=True)
         return True
     return is_truthy_value(raw, default=True)
 
@@ -314,7 +314,7 @@ class FileSyncManager:
             self._remote_hashes = dict(self._remote_hashes_fn())
         except Exception as exc:  # an optimisation only: never fail or retry the sync over it
             self._remote_hashes = {}
-            logger.warning("file_sync: remote hash listing failed, uploading every file: %s", exc)
+            logger.warning("file_sync: remote hash listing failed, uploading every file: %s", exc, exc_info=True)
 
     def _upload_batches(self, files: list[tuple[str, str]]) -> Iterator[list[tuple[str, str]]]:
         """Bound staging and each acknowledged transport call; oversized files stand alone."""

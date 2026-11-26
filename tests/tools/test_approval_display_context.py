@@ -39,7 +39,8 @@ def test_title_uses_only_exact_owner_getter_and_snapshot_is_detached(tmp_path):
     sessions.set_session_vars(session_id="durable-A", profile="alpha")
     getter = Mock(return_value="Public title")
     try:
-        with approval_display_scope(SimpleNamespace(session_id="durable-A", _session_db=SimpleNamespace(get_session_title=getter))):
+        store = SimpleNamespace(read_only=False, sessions=SimpleNamespace(get_title=getter))
+        with approval_display_scope(SimpleNamespace(session_id="durable-A", _session_db=store, persistence=store)):
             entry = _ApprovalEntry({"command": "same"})
         getter.assert_called_once_with("durable-A")
         approval._gateway_queues["synthetic-display"] = [entry]

@@ -718,7 +718,8 @@ def _prepare_turn_input(sid: str, session: dict, st: _TurnRun, text: Any, images
         else:
             agent._session_db = _get_db()
             agent._owns_session_db = False  # borrow the process-owned launch handle
-        if agent._session_db is None:
+        agent.persistence = agent._session_db
+        if agent.persistence is None:
             _emit("status.update", sid, {"kind": "warning", "text": "Session storage is unavailable; this turn may not be saved."})
     # Snapshot after the model sync: a deferred switch's history mutation belongs to this turn.
     with session["history_lock"]:
