@@ -25,7 +25,6 @@ def external_view(tmp_path, monkeypatch):
     (view / "development").symlink_to(category, target_is_directory=True)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setattr(skill_manager_tool, "SKILLS_DIR", local)
     monkeypatch.setattr(skills_tool, "SKILLS_DIR", local)
     (home / "config.yaml").write_text(
         f"skills:\n  external_dirs:\n    - {view}\n", encoding="utf-8"

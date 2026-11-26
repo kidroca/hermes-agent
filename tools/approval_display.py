@@ -12,8 +12,11 @@ _title_owner = ContextVar("approval_title_owner", default=None)
 @contextmanager
 def approval_display_scope(agent):
     """Bind only the owning agent’s exact-ID public title getter for this worker."""
+    from agent.agent_init_session import agent_interface
+
+    store = agent_interface(agent)
     db = getattr(agent, "_session_db", None)
-    owner = (getattr(agent, "session_id", None), getattr(db, "get_session_title", None))
+    owner = (getattr(agent, "session_id", None), store.sessions.get_title if store is not None else getattr(db, "get_session_title", None))
     token = _title_owner.set(owner)
     try:
         yield
