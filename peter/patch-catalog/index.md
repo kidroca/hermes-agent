@@ -1,5 +1,9 @@
 # Hermes Agent local patch catalogue
 
+## November 26 retained stack
+
+The [November 26 reconciliation](reports/2026-11-26-upstream-reconciliation.md) lists the current refs and supersedes the historical receipts below.
+
 ## November 18 reviewed addition — locally integrated
 
 This entry does not update or supersede the retained-stack receipt below.
