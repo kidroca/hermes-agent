@@ -13,8 +13,8 @@ import pytest
 
 import hermes_cli.config as hermes_config
 
-from tools.environments import file_sync
-from tools.environments.file_sync import FileSyncManager
+from terminal_backends import file_sync
+from terminal_backends.file_sync import FileSyncManager, SyncEntry
 
 
 def _files(tmp_path, **contents):
@@ -22,7 +22,7 @@ def _files(tmp_path, **contents):
     for name, text in contents.items():
         host = tmp_path / name
         host.write_bytes(text.encode())
-        pairs.append((str(host), f"/remote/.hermes/{name}"))
+        pairs.append(SyncEntry(str(host), f"/remote/.hermes/{name}"))
     return pairs
 
 

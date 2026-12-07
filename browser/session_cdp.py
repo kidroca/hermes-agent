@@ -10,6 +10,9 @@ import threading
 from typing import Optional
 from urllib.parse import urlsplit
 
+from browser import session_cloud
+from utils import is_truthy_value
+from terminal_backends import local
 from agent.proxy_bypass import loopback_request_kwargs
 from agent.redaction.cdp_path import redact_cdp_url
 
@@ -139,10 +142,9 @@ def get_cdp_override_raw() -> str:
     ``browser.cdp_url`` (``browser.cdp_endpoint`` is a compatibility alias). Is-it-configured gates
     (check_fns, local-mode checks, doctor) MUST use this: a 10 s discovery probe against a stale URL
     would stall every schema build."""
-    from browser.session_cloud import browser_cfg
     parse = lambda v: str(v or "").strip()
-    return (live_cdp_override() or env_cdp_url() or browser_cfg("cdp_url", "", parse)
-            or browser_cfg("cdp_endpoint", "", parse))
+    return (live_cdp_override() or env_cdp_url() or session_cloud.browser_cfg("cdp_url", "", parse)
+            or session_cloud.browser_cfg("cdp_endpoint", "", parse))
 
 
 def get_cdp_override(*, timeout: float = 10.0, fallback_to_raw: bool = True) -> str:
@@ -153,9 +155,7 @@ def get_cdp_override(*, timeout: float = 10.0, fallback_to_raw: bool = True) -> 
     raw = get_cdp_override_raw()
     if not raw:
         return ""
-    from tools.browser_session_cloud import browser_cfg
-    from utils import is_truthy_value
-    command = browser_cfg("cdp_launch_command", "") if browser_cfg("cdp_auto_launch", False, is_truthy_value) else ""
+    command = session_cloud.browser_cfg("cdp_launch_command", "") if session_cloud.browser_cfg("cdp_auto_launch", False, is_truthy_value) else ""
     launch_lock = _launch_lock_for(_cdp_launch_identity(raw))
     if command and launch_lock.acquire(timeout=16):
         try:
@@ -175,14 +175,13 @@ def _run_cdp_launch_command(command) -> bool:
     """Run an opt-in helper, never a shell; discard output that may contain credentials."""
     if not isinstance(command, (str, list, tuple)):
         return False
-    from tools.environments.local import served_profile_child_env
     try:
         argv = list(command) if isinstance(command, (list, tuple)) else shlex.split(command)
         if not argv or not all(isinstance(arg, str) and arg for arg in argv):
             return False
         result = subprocess.run(argv, shell=False, timeout=15, check=False,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env=served_profile_child_env())
+                                env=local.served_profile_child_env())
         return result.returncode == 0
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
         logger.warning("Configured CDP launch helper failed or timed out")
@@ -191,14 +190,13 @@ def _run_cdp_launch_command(command) -> bool:
 
 def get_dialog_policy_config() -> tuple[str, float]:
     """``browser.dialog_policy`` + ``browser.dialog_timeout_s``; supervisor defaults when absent/invalid."""
-    from browser.session_cloud import browser_cfg
     from browser.supervisor_dialogs import DEFAULT_DIALOG_POLICY, DEFAULT_DIALOG_TIMEOUT_S, _VALID_POLICIES
-    policy = str(browser_cfg("dialog_policy", DEFAULT_DIALOG_POLICY) or DEFAULT_DIALOG_POLICY)
+    policy = str(session_cloud.browser_cfg("dialog_policy", DEFAULT_DIALOG_POLICY) or DEFAULT_DIALOG_POLICY)
     if policy not in _VALID_POLICIES:
         logger.debug("Invalid browser.dialog_policy=%r; using default", policy)
         policy = DEFAULT_DIALOG_POLICY
     try:
-        timeout_s = float(browser_cfg("dialog_timeout_s", DEFAULT_DIALOG_TIMEOUT_S) or DEFAULT_DIALOG_TIMEOUT_S)
+        timeout_s = float(session_cloud.browser_cfg("dialog_timeout_s", DEFAULT_DIALOG_TIMEOUT_S) or DEFAULT_DIALOG_TIMEOUT_S)
     except (TypeError, ValueError):
         timeout_s = DEFAULT_DIALOG_TIMEOUT_S
     return policy, (timeout_s if timeout_s > 0 else DEFAULT_DIALOG_TIMEOUT_S)

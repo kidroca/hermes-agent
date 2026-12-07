@@ -36,7 +36,9 @@ from browser.session import REAL_PROFILE_SUFFIX, register_real_profile_session
 from browser.session_lifecycle import record_session_created_targets
 from tools.browser_use_shot import ACTIVATE_NEVER, CREATED_TARGETS_ENV, harness_command
 from utils import is_truthy_value
-from tools.browser_cdp_activity import activity_lease
+from agent.redact import redact_sensitive_text
+from tools.registry import tool_error, tool_result
+from browser.cdp_activity import activity_lease
 
 logger = logging.getLogger(__name__)
 
@@ -853,7 +855,6 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
                  task_id: Optional[str] = None, local: bool = False):
     """Run Python code through the browser-use CLI, and return its output"""
     from tools.context import hosted_tool_refusal
-    from tools.registry import tool_error
     # A direct (non-dispatch) entry meets the same allowlist, before any setup.
     if refusal := hosted_tool_refusal("browser_exec") or _no_code_error(code):
         return tool_error(refusal)
@@ -880,8 +881,6 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
 def _browser_exec_active(code: str, session: str, timeout_s: int, task_id: Optional[str],
                          local: bool, cmd: list[str], local_sidecar: bool, route_key: str):
     """Route and execute one call while its external-CDP activity lease is held."""
-    from agent.redact import redact_sensitive_text
-    from tools.registry import tool_error, tool_result
 
     env = _base_subprocess_env()
     if session:
@@ -956,7 +955,7 @@ def _browser_exec_active(code: str, session: str, timeout_s: int, task_id: Optio
             _record_driven_tab(env, task_id)  # only a call that ran: the supervisor is this call's browser's
 
     if bot_desktop_browser:
-        from browser.session import run_fenced
+        from browser.session import run_fenced  # health: allow PLC0415 -- importing browser.session reads profile settings; defer until the browser operation
         dispatched = run_fenced({"features": {"local": True}}, dispatch)
     else:
         dispatched = dispatch()

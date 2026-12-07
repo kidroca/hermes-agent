@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from tools.environments.ssh import SSHEnvironment
+from terminal_backends.ssh import SSHEnvironment
 
 
 def test_large_upload_deadline_scales_with_staged_bytes(tmp_path, monkeypatch):
@@ -19,6 +19,6 @@ def test_large_upload_deadline_scales_with_staged_bytes(tmp_path, monkeypatch):
     tar.poll.return_value = 0
     tar.stderr.read.return_value = b""
     ssh.communicate.return_value = (b"", b"")
-    monkeypatch.setattr("tools.environments.ssh.subprocess.Popen", MagicMock(side_effect=[tar, ssh]))
+    monkeypatch.setattr("terminal_backends.ssh.subprocess.Popen", MagicMock(side_effect=[tar, ssh]))
     env._ssh_bulk_upload([(str(payload), "/home/test/.hermes/cache/large")])
     assert ssh.communicate.call_args.kwargs["timeout"] >= 120 + 128

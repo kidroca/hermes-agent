@@ -561,7 +561,7 @@ def _registered_tool_worker(agent):
     tid = threading.current_thread().ident
     with agent._tool_worker_threads_lock:
         agent._tool_worker_threads.add(tid)
-    from tools.approval_display import approval_display_scope
+    from approval.display import approval_display_scope
     try:
         with approval_display_scope(agent):
             yield tid

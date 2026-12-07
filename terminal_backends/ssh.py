@@ -435,7 +435,8 @@ class SSHEnvironment(BaseEnvironment):
         sessions, logs and caches this host never pushes."""
         base = f"{self._remote_home}/.hermes"
         roots = set()
-        for _, remote_path in iter_sync_files(base):
+        for entry in iter_sync_files(base):
+            remote_path = entry.remote_path
             if not remote_path.startswith(base + "/"):
                 continue
             parts = remote_path[len(base) + 1:].split("/")

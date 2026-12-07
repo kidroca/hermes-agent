@@ -29,10 +29,11 @@ from typing import Callable, Iterator
 import psutil
 
 from agent.skill_utils import EXCLUDED_SKILL_DIRS
+from hermes_cli import config as hermes_config
 from hermes_constants import get_hermes_home
 from terminal_backends.environment import _file_mtime_key
 from terminal_backends.teardown_scope import profile_home_scope, teardown_in_progress
-from utils import mtime_is_racy
+from utils import is_truthy_value, mtime_is_racy
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,10 @@ class SyncEntry:
     skill_path: str | None = None
 
 
+class _InvalidSyncEntry(TypeError):
+    """The backend omitted mapping provenance. Retrying the transfer cannot repair it."""
+
+
 GetFilesFn = Callable[[], list[SyncEntry]]
 
 _SYNC_BACK_MAX_RETRIES = 3
@@ -93,9 +98,8 @@ _SYNC_BACK_STALE_SECONDS = 30 * 60
 def _sync_back_max_bytes() -> int:
     """Extraction cap; config.yaml ``terminal.sync_back_max_bytes`` overrides it for trees that
     legitimately exceed 2 GiB (a skipped extraction silently discards the whole download)."""
-    from hermes_cli.config import load_config
 
-    raw = ((load_config() or {}).get("terminal") or {}).get(_SYNC_BACK_MAX_BYTES_KEY)
+    raw = ((hermes_config.load_config() or {}).get("terminal") or {}).get(_SYNC_BACK_MAX_BYTES_KEY)
     if raw is not None:
         try:
             return int(raw)
@@ -107,11 +111,9 @@ def _sync_back_max_bytes() -> int:
 def _sync_back_enabled() -> bool:
     """``terminal.sync_back: false`` opts out of the teardown download, e.g. for a persistent
     SSH host whose files survive the session anyway."""
-    from hermes_cli.config import load_config
-    from utils import is_truthy_value
 
     try:
-        raw = ((load_config() or {}).get("terminal") or {}).get(_SYNC_BACK_KEY)
+        raw = ((hermes_config.load_config() or {}).get("terminal") or {}).get(_SYNC_BACK_KEY)
     except Exception as exc:  # an unreadable config must not silently drop remote changes
         logger.warning("sync_back: config unreadable, keeping sync-back on: %s", exc, exc_info=True)
         return True
@@ -302,7 +304,7 @@ class FileSyncManager:
         self._remote_hashes_fn = remote_hashes_fn
         self._remote_hashes: dict[str, str] | None = None  # remote_path -> sha256; loaded once
         # Resolved now, in the creating turn's profile: the gateway switches HERMES_HOME per turn,
-        # and teardown runs on the idle-cleanup thread, where load_config() is the default profile's.
+        # and teardown runs on the idle-cleanup thread, where hermes_config.load_config() is the default profile's.
         self._sync_back_enabled = _sync_back_enabled()
 
     def sync(self, *, force: bool = False) -> None:
@@ -326,7 +328,7 @@ class FileSyncManager:
         files = list(self._get_files_fn())
         stray = next((entry for entry in files if not isinstance(entry, SyncEntry)), None)
         if stray is not None:
-            raise TypeError(f"get_files_fn must return SyncEntry records, got {type(stray).__name__}")
+            raise _InvalidSyncEntry(f"get_files_fn must return SyncEntry records, got {type(stray).__name__}")
         return files
 
     def _owner_scope(self, *, teardown: bool = False):
@@ -370,6 +372,8 @@ class FileSyncManager:
             self._last_sync_time = _monotonic()
             self._failure_streak = 0
             self._retry_after = 0.0
+        except _InvalidSyncEntry:
+            raise
         except Exception as exc:
             # Successful calls describe real remote progress. Keep their checkpoints,
             # but do not rate-limit a retry of the unconfirmed remainder.

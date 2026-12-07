@@ -1,8 +1,8 @@
 """Exact-entry public identity is captured in the caller, never from a mirror."""
 from hermes_constants import set_hermes_home_override, reset_hermes_home_override
 from gateway import session_context as sessions
-from tools import approval_context as context
-from tools.approval_gateway_wait import _ApprovalEntry
+from approval import context
+from approval.gateway_wait import _ApprovalEntry
 
 
 def test_entry_captures_bound_identity_and_copies_metadata(tmp_path):
@@ -31,8 +31,8 @@ def test_unbound_environment_and_caller_metadata_cannot_supply_identity(monkeypa
 
 def test_title_uses_only_exact_owner_getter_and_snapshot_is_detached(tmp_path):
     from types import SimpleNamespace
-    from tools.approval_display import approval_display_scope
-    from tools import approval
+    from approval.display import approval_display_scope
+    from approval import gate as approval
     from unittest.mock import Mock
     home = set_hermes_home_override(tmp_path / "profiles" / "alpha")
     tokens = context.set_current_observability_context(session_id="durable-A")
@@ -58,7 +58,7 @@ def test_title_uses_only_exact_owner_getter_and_snapshot_is_detached(tmp_path):
 
 
 def test_public_fields_fail_closed_and_are_bounded(monkeypatch):
-    from tools.approval_display import _public
+    from approval.display import _public
     from agent.think_scrubber import THINK_TAG_NAMES
     for tag in (*THINK_TAG_NAMES, "analysis"):
         assert _public(f"public </{tag} secret", 240) is None
@@ -97,7 +97,7 @@ def test_concurrent_profiles_and_reset_do_not_reuse_identity(tmp_path):
 
 
 def test_waiter_uses_owner_routing_and_does_not_invent_missing_profile(monkeypatch):
-    from tools import approval_gateway_wait as wait
+    from approval import gateway_wait as wait
     tokens = context.set_current_observability_context(session_id="durable")
     routing = context.set_current_session_key("route")
     sessions.set_session_vars(session_id="durable", session_key="route")

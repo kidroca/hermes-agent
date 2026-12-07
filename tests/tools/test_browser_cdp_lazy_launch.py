@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from tools import browser_session_cdp as cdp
+from browser import session_cdp as cdp
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def configured(tmp_path, monkeypatch):
 
 
 def test_discovery_alias_is_pure_and_first_use_launches_argv(configured, monkeypatch):
-    from tools import browser_session, browser_session_lifecycle
+    from browser import session as browser_session, session_lifecycle as browser_session_lifecycle
     configured(cdp_endpoint="http://cdp.invalid:9222", cdp_auto_launch=True,
                cdp_launch_command='helper "two words" ; literal')
     events = []
@@ -42,7 +42,7 @@ def test_discovery_alias_is_pure_and_first_use_launches_argv(configured, monkeyp
     monkeypatch.setattr(browser_session, "_session_last_activity", {})
     monkeypatch.setattr(browser_session_lifecycle, "start_cleanup_thread", lambda: None)
     monkeypatch.setattr(browser_session_lifecycle, "update_session_activity", lambda _: None)
-    monkeypatch.setattr("tools.browser_supervisor.SUPERVISOR_REGISTRY.get_or_start", lambda **kw: None)
+    monkeypatch.setattr("browser.supervisor.SUPERVISOR_REGISTRY.get_or_start", lambda **kw: None)
     session = browser_session.get_session_info("lazy-cdp-test")
     assert session["cdp_url"] == "ws://cdp.invalid/devtools/browser/new"
     assert events[:3] == [("probe", 1), ("launch", ["helper", "two words", ";", "literal"]), ("probe", 10)]

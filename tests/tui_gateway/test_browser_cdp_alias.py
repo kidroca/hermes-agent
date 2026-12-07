@@ -10,7 +10,7 @@ import requests
 @pytest.mark.parametrize("canonical", ["", "   ", "http://canonical.invalid:9222"])
 def test_browser_status_alias_precedence_without_io(tmp_path, monkeypatch, canonical):
     from tui_gateway import server
-    from tools.browser_session_cdp import get_cdp_override_raw
+    from browser.session_cdp import get_cdp_override_raw
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.delenv("BROWSER_CDP_URL", raising=False)
     (tmp_path / "config.yaml").write_text(json.dumps({"browser": {

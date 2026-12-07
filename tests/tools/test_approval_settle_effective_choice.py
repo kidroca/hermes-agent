@@ -1,6 +1,6 @@
 """Settlement observers must agree with the effective verdict, without implying execution."""
 import pytest
-from tools import approval, approval_gateway_wait as wait
+from approval import gate as approval, gateway_wait as wait
 
 
 @pytest.mark.parametrize("state,expected", [("timeout", "resolved"), ("interrupted", "interrupted")])

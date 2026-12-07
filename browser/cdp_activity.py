@@ -18,6 +18,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional
 
+from agent import memory_provider
+from browser import session_cdp, session_cloud
+
 _HEARTBEAT_SECONDS = 30.0
 logger = logging.getLogger(__name__)
 
@@ -27,11 +30,8 @@ def _activity_root() -> Optional[Path]:
     try:
         # The profile's own endpoint (live /browser connect, scoped BROWSER_CDP_URL, cdp_url/cdp_endpoint):
         # process env holds the launch profile's values in a multi-profile gateway.
-        from tools.browser_session_cdp import get_cdp_override_raw
-        from tools.browser_session_cloud import browser_cfg
-
-        endpoint = get_cdp_override_raw()
-        raw_dir = str(browser_cfg("cdp_activity_dir", "") or "").strip()
+        endpoint = session_cdp.get_cdp_override_raw()
+        raw_dir = str(session_cloud.browser_cfg("cdp_activity_dir", "") or "").strip()
     except Exception:
         logger.debug("CDP activity configuration unavailable", exc_info=True)
         return None
@@ -104,9 +104,7 @@ def activity_lease() -> Iterator[None]:
             )
             _touch(root / "last_used")
 
-        from agent.memory_provider import spawn_context_thread
-
-        heartbeat = spawn_context_thread(
+        heartbeat = memory_provider.spawn_context_thread(
             _heartbeat,
             name="browser-cdp-activity",
             args=(lease, stop),

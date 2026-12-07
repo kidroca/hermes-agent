@@ -3,16 +3,24 @@
 This is display data, never a routing key or an execution grant. No environment
 fallbacks, conversation bodies or database construction are permitted here.
 """
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
+from unicodedata import category
 
-_title_owner = ContextVar("approval_title_owner", default=None)
+from agent.agent_init_session import agent_interface
+from agent.redact import REDACTION_UNAVAILABLE, redact_for_egress
+from agent.think_scrubber import THINK_TAG_NAMES
+from approval.context import _approval_session_id, _approval_session_key
+from gateway.session_context import bound_session_env
+from hermes_constants import get_hermes_home_override, profile_name_for_home
+
+_title_owner: ContextVar[tuple[str | None, Callable[[str], str | None] | None] | None] = ContextVar("approval_title_owner", default=None)
 
 
 @contextmanager
 def approval_display_scope(agent):
     """Bind only the owning agent’s exact-ID public title getter for this worker."""
-    from agent.agent_init_session import agent_interface
 
     store = agent_interface(agent)
     db = getattr(agent, "_session_db", None)
@@ -25,9 +33,6 @@ def approval_display_scope(agent):
 
 
 def _public(value, limit, *, identity=False):
-    from unicodedata import category
-    from agent.redact import REDACTION_UNAVAILABLE, redact_for_egress
-    from agent.think_scrubber import THINK_TAG_NAMES
     if not isinstance(value, str) or not value.strip() or len(value) > 8192:
         return None
     if any(category(char).startswith("C") for char in value):
@@ -45,9 +50,6 @@ def _public(value, limit, *, identity=False):
 
 def capture_display_context(session_key=None):
     """Fail closed unless task-local observability and durable session bindings agree."""
-    from gateway.session_context import bound_session_env
-    from tools.approval_context import _approval_session_id, _approval_session_key
-    from hermes_constants import get_hermes_home_override, profile_name_for_home
     try:
         if session_key is not None:
             routing = _approval_session_key.get()

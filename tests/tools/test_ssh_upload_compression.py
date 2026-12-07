@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tools.environments import ssh as ssh_env
+from terminal_backends import ssh as ssh_env
 
 
 @pytest.fixture

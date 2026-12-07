@@ -10,11 +10,16 @@ post-turn follow-ups (queued prompt, goal continuation, notifications).
 from __future__ import annotations
 
 import dataclasses
+from typing import TYPE_CHECKING
 
 from tui_gateway import user_device_sidecar
 from session_rules.automation import DEFAULT_MAX_TURNS
 
 from .method_ctx import HandlerRegistry, bind_module
+
+if TYPE_CHECKING:
+    # bind_module installs the server globals at runtime. Importing server here would cycle.
+    from .server import _emit, _get_db, _open_profile_session_db  # noqa: TC004
 
 _registry = HandlerRegistry()
 

@@ -36,7 +36,7 @@ class _ApprovalEntry:
         self.event = threading.Event()
         self.data = dict(data)
         self.data.pop("display_context", None)
-        from tools.approval_display import capture_display_context
+        from approval.display import capture_display_context
         if display := capture_display_context(session_key):
             self.data["display_context"] = display
         self.data.setdefault("request_id", uuid.uuid4().hex)

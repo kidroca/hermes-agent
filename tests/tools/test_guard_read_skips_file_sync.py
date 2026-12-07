@@ -10,8 +10,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tools.environments import base
-from tools.environments.ssh import SSHEnvironment
+from terminal_backends import environment as base
+from terminal_backends.ssh import SSHEnvironment
 from tools.terminal_tool_guards import _read_script_for_guard
 
 

@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tools.environments import file_sync
-from tools.environments.file_sync import FileSyncManager
+from terminal_backends import file_sync
+from terminal_backends.file_sync import FileSyncManager, SyncEntry
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def clock(monkeypatch):
 def _manager(tmp_path, upload):
     source = tmp_path / "skill.md"
     source.write_text("skill", encoding="utf-8")
-    return FileSyncManager(lambda: [(str(source), "/remote/.hermes/skill.md")], upload, lambda paths: None,
+    return FileSyncManager(lambda: [SyncEntry(str(source), "/remote/.hermes/skill.md")], upload, lambda paths: None,
                            sync_interval=5.0)
 
 

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from tools import browser_session_cdp as cdp
+from browser import session_cdp as cdp
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def test_invalid_yaml_command_continues_discovery(configured, monkeypatch, comma
 
 @pytest.mark.parametrize("canonical", ["", "   ", "http://canonical.invalid:9222"])
 def test_alias_routing_is_pure(configured, monkeypatch, canonical):
-    from tools.browser_session_cloud import browser_backend_name, is_local_backend
+    from browser.session_cloud import browser_backend_name, is_local_backend
 
     configured(cdp_url=canonical, cdp_endpoint="http://alias.invalid:9222", cdp_auto_launch=True,
                cdp_launch_command=["helper"])

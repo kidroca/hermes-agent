@@ -20,6 +20,7 @@ import stat
 from pathlib import Path
 from typing import Any, Optional
 
+from terminal_backends.environment import skip_file_sync
 from approval.detection.shell_heredoc import strip_inert_heredoc_bodies
 
 logger = logging.getLogger("tools.terminal_tool")
@@ -552,7 +553,6 @@ def _read_script_for_guard(env: Any, guard_cwd: str, script_path: str, max_bytes
     try:
         # A path the backend's file sync cannot write reads the same without syncing first; on a
         # degraded link that sync alone could exhaust the whole guard deadline.
-        from terminal_backends.environment import skip_file_sync
 
         may_be_synced = getattr(env, "may_be_file_synced", None)
         skip_sync = callable(may_be_synced) and not may_be_synced(script_path)

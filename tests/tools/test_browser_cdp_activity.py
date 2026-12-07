@@ -27,7 +27,7 @@ def configured_home(tmp_path, monkeypatch):
 
 
 def test_activity_lease_exists_only_while_browser_call_is_active(configured_home):
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     last_used = configured_home / "last_used"
     with activity_lease():
@@ -41,8 +41,8 @@ def test_activity_lease_exists_only_while_browser_call_is_active(configured_home
 
 
 def test_live_browser_connect_endpoint_enables_the_lease(tmp_path, monkeypatch):
-    from tools.browser_cdp_activity import activity_lease
-    from tools.browser_session_cdp import set_live_cdp_override
+    from browser.cdp_activity import activity_lease
+    from browser.session_cdp import set_live_cdp_override
 
     home = tmp_path / "hermes"
     activity = tmp_path / "cdp-activity"
@@ -60,7 +60,7 @@ def test_live_browser_connect_endpoint_enables_the_lease(tmp_path, monkeypatch):
 
 
 def test_activity_lease_is_disabled_without_a_configured_cdp_endpoint(tmp_path, monkeypatch):
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     home = tmp_path / "hermes"
     activity = tmp_path / "cdp-activity"
@@ -78,7 +78,7 @@ def test_activity_lease_is_disabled_without_a_configured_cdp_endpoint(tmp_path, 
 
 
 def test_active_lease_heartbeat_refreshes_its_mtime(configured_home, monkeypatch):
-    from tools import browser_cdp_activity as activity
+    from browser import cdp_activity as activity
 
     monkeypatch.setattr(activity, "_HEARTBEAT_SECONDS", 0.01)
     with activity.activity_lease():
@@ -91,7 +91,7 @@ def test_active_lease_heartbeat_refreshes_its_mtime(configured_home, monkeypatch
 
 
 def test_publication_failure_after_write_does_not_leak_lease(configured_home, monkeypatch):
-    from tools import browser_cdp_activity as activity
+    from browser import cdp_activity as activity
 
     original_touch = activity._touch
     calls = 0
@@ -114,7 +114,7 @@ def test_publication_failure_after_write_does_not_leak_lease(configured_home, mo
 
 def test_heartbeat_start_failure_does_not_leak_a_lease(configured_home, monkeypatch):
     from agent import memory_provider
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     def fail_to_build_thread(*args, **kwargs):
         raise RuntimeError("thread unavailable")
@@ -129,7 +129,7 @@ def test_heartbeat_start_failure_does_not_leak_a_lease(configured_home, monkeypa
 
 
 def test_exception_inside_operation_releases_lease(configured_home):
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     with pytest.raises(RuntimeError, match="operation failed"):
         with activity_lease():
@@ -140,7 +140,7 @@ def test_exception_inside_operation_releases_lease(configured_home):
 
 def test_cleanup_waits_for_heartbeat_to_stop_before_unlinking(configured_home, monkeypatch):
     from agent import memory_provider
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     class DelayedHeartbeat:
         def __init__(self):
@@ -174,7 +174,7 @@ def test_cleanup_waits_for_heartbeat_to_stop_before_unlinking(configured_home, m
 
 
 def test_concurrent_operations_publish_independent_leases(configured_home):
-    from tools.browser_cdp_activity import activity_lease
+    from browser.cdp_activity import activity_lease
 
     both_entered = threading.Barrier(3)
     release = threading.Event()

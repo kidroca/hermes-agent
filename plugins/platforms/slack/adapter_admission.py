@@ -1,5 +1,11 @@
 """Early selection for Slack messages; native authorization stays downstream."""
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .adapter import SlackAdapter
 
 logger = logging.getLogger(f"{__package__}.adapter" if __package__ else "adapter")
 
@@ -16,7 +22,7 @@ def _log_received(event: dict) -> None:
 
 
 class SlackAdmissionMixin:
-    async def _prefilter_inbound(self, event: dict, payload):
+    async def _prefilter_inbound(self: SlackAdapter, event: dict, payload):
         """Normalize edits and return (event, team, channel, selected), or drop.
 
         Selection cannot defeat replay, ignored-channel, subtype or self-echo guards.
@@ -65,7 +71,7 @@ class SlackAdmissionMixin:
             return None
         return event, team_id, channel_id, selected
 
-    def _reject_foreign_dm(self, event: dict, team_id: str, channel_id: str) -> bool:
+    def _reject_foreign_dm(self: SlackAdapter, event: dict, team_id: str, channel_id: str) -> bool:
         """Keep Slack Connect and synthetic-reaction DM boundaries ahead of selection."""
         # Bolt may put an enterprise E… id here; only a T… workspace identifies the author.
         author_team = ""
@@ -84,7 +90,7 @@ class SlackAdmissionMixin:
             return True
         return False
 
-    def _selection_is_own_message(self, event: dict, team_id: str) -> bool:
+    def _selection_is_own_message(self: SlackAdapter, event: dict, team_id: str) -> bool:
         bot_users = self._team_bot_user_ids
         bot_ids = getattr(self, "_team_bot_ids", {})
         own_users = {bot_users.get(team_id, self._bot_user_id)} if team_id else set(bot_users.values()) | {self._bot_user_id}

@@ -107,6 +107,6 @@ def test_submit_recovery_reaches_prepared_turn(tmp_path, monkeypatch, profile):
             assert events == [("status.update", "sid", {
                 "kind": "warning", "text": "Session storage is unavailable; this turn may not be saved."})]
     finally:
-        from tools.approval_context import reset_current_session_key
+        from approval.context import reset_current_session_key
         reset_current_session_key(st.scopes.approval)
         registry.close_all_under(tmp_path)

@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tools.environments import ssh as ssh_env
-from tools.environments.file_sync import FileSyncManager
+from terminal_backends import ssh as ssh_env
+from terminal_backends.file_sync import FileSyncManager, SyncEntry
 
 
 def _sha(data: bytes) -> str:
@@ -21,7 +21,7 @@ def _files(tmp_path, **contents):
     for name, text in contents.items():
         host = tmp_path / name
         host.write_bytes(text.encode())
-        pairs.append((str(host), f"/remote/.hermes/{name}"))
+        pairs.append(SyncEntry(str(host), f"/remote/.hermes/{name}"))
     return pairs
 
 
@@ -162,8 +162,8 @@ def test_ssh_without_gzip_proof_stays_uncompressed(env, monkeypatch):
 def test_ssh_listing_covers_only_synced_roots(env, monkeypatch):
     base = "/Users/u/.hermes"
     monkeypatch.setattr(ssh_env, "iter_sync_files", lambda b: [
-        ("/h/1", f"{base}/skills/x/SKILL.md"), ("/h/2", f"{base}/cache/web/p.md"),
-        ("/h/3", f"{base}/cache/spillover/s.txt"), ("/h/4", f"{base}/skills/y.md")])
+        SyncEntry("/h/1", f"{base}/skills/x/SKILL.md"), SyncEntry("/h/2", f"{base}/cache/web/p.md"),
+        SyncEntry("/h/3", f"{base}/cache/spillover/s.txt"), SyncEntry("/h/4", f"{base}/skills/y.md")])
     assert env._sync_roots() == ["cache/spillover", "cache/web", "skills"]
 
 
@@ -176,7 +176,7 @@ def test_listing_applies_to_the_first_cycle_only(tmp_path):
     mgr = FileSyncManager(lambda: list(pairs), MagicMock(), MagicMock(), bulk_upload_fn=bulk,
                           remote_hashes_fn=lambda: dict(listing))
     mgr.sync(force=True)
-    pairs.append((str(late), "/remote/.hermes/late"))  # appears on the host later
+    pairs.append(SyncEntry(str(late), "/remote/.hermes/late"))  # appears on the host later
     mgr.sync(force=True)
     assert "/remote/.hermes/late" in _uploaded(bulk)
 
@@ -205,5 +205,5 @@ def test_listing_is_dropped_even_when_first_planning_fails(tmp_path, monkeypatch
 def test_sync_roots_ignore_paths_outside_the_base(env, monkeypatch):
     base = "/Users/u/.hermes"
     monkeypatch.setattr(ssh_env, "iter_sync_files", lambda b: [
-        ("/h/1", f"{base}/skills/x.md"), ("/h/2", "/elsewhere/file"), ("/h/3", f"{base}-other/x/y")])
+        SyncEntry("/h/1", f"{base}/skills/x.md"), SyncEntry("/h/2", "/elsewhere/file"), SyncEntry("/h/3", f"{base}-other/x/y")])
     assert env._sync_roots() == ["skills"]
