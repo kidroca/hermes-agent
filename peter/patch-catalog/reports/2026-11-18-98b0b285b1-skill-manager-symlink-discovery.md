@@ -1,5 +1,7 @@
 # Skill-manager discovery through symlinked categories
 
+> December 14, 2026 · Symlinked skill categories · `eccff019c7`. Tests only. Upstream `0daf2d22b6` supplies discovery. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-11-18.
 - Source / standalone cherry-pick ref: `98b0b285b1d10df6b1dc07ccf681963b1f7d1b0b`.
 - Parent / latest fork base: `99a14664e4616abc88e66c01aa99477bb66f5a2d`.

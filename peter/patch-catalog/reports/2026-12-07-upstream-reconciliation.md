@@ -1,5 +1,7 @@
 # December 7 upstream reconciliation
 
+> Historical snapshot. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md) for the current stack.
+
 The fork started at `9a7a6b2e23`, based on upstream `93dd2a4efb` (November 26). This update targets `7151a32843` (December 7). The recovery branch is `recovery/hermes-update-remote-pre-rebase-20261207-9a7a6b2e23`.
 
 ## Upstream scope

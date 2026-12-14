@@ -1,5 +1,7 @@
 # Approval display context and exact Discord peer settlement
 
+> December 14, 2026 · Exact approval public display context · `85e9216151`. Only the public display context remains local. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical mixed-patch receipt. As of 2026-11-09, only public display-context capture/binding/copy behavior remains local, at `f62342fac0`. Discord exact-request settlement/retirement uses upstream observers; the local retirement module is removed. The original source SHA and live-activation claims below remain historical. See [November 9 reconciliation](2026-11-09-upstream-reconciliation.md) for current lineage and gates.
 
 - Date: 2026-10-15 (Europe/Sofia); clock-tool snapshot: 2026-10-15 04:53:28 UTC. Upstream reads followed within this session.

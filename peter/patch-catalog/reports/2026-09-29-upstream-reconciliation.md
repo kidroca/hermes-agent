@@ -1,5 +1,7 @@
 # 2026-09-29 upstream reconciliation
 
+> December 14, 2026 · External-memory structured notice bridge · `f90595da9b` `2a8b78a5af`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-09-29
 - Candidate worktree: `/home/kidroca/.hermes/worktrees/hermes-update-20260929T103018Z`
 - Original frozen code: `8bb68426c165ace735f7ff4d75c13a05d4133481`

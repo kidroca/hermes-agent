@@ -1,5 +1,7 @@
 # Publish external-CDP browser activity leases
 
+> December 14, 2026 · External-CDP activity leases · `9010441da4` `e13edd1d3c` `d7299fe1b2` `ebae8bba1a`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical report and execution receipt. Current refs and decisions are in the
 > [September 29 reconciliation](2026-09-29-upstream-reconciliation.md). Former active refs below are lineage only.
 

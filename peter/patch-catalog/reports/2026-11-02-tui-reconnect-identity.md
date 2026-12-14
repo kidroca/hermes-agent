@@ -1,5 +1,7 @@
 # Preserve the mounted TUI conversation across transport replacement
 
+> December 14, 2026 · Mounted TUI conversation on reconnect · `dcd5cb5b75`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-11-02
 - Repo: `/opt/hermes-agent`; implemented in a disposable isolated candidate worktree.
 - Patch ref: `95a6b63c9804630501d96642d304279c4a11dd0c`

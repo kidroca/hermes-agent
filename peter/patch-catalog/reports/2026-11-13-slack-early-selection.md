@@ -1,5 +1,7 @@
 # Early Slack plugin selection — review candidate
 
+> December 14, 2026 · Profile-bound early Slack plugin selection · `b91ec03eff`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical receipt: current active refs and verification are in [November 15 reconciliation](2026-11-15-upstream-reconciliation.md). Original SHAs and deployment claims below describe their dated checkpoints.
 
 ## Status

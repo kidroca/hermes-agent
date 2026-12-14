@@ -1,5 +1,7 @@
 # SSH terminal backend: flaky-link resilience
 
+> December 14, 2026 · SSH flaky-link resilience · `8f8f2016ab` `75739d1b9c` `9c9e72dd50` `654cba024a` `52929cf75a` `c495ecb03f`. Upstream `d2ecc0d4e7` now supplies keepalives. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-11-18
 - Repo: `/opt/hermes-agent` (Peter's fork)
 - Patch refs: `a5777682e1` `f083a4399f` `bc98ceabd0` `11ac86fe67` `7eeaef18f8` `4a98ab6650` `e24a97a8cf`

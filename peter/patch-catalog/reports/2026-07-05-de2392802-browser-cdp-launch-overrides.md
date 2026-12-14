@@ -1,5 +1,7 @@
 # Browser/CDP launch overrides and approval UI preservation
 
+> December 14, 2026 · On-demand configured CDP launch · `ea79eb7693` `606253dea1` `56b947f86d`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical report as of 2026-09-22. All refs, active labels, recommendations,
 > and verification below describe the dated historical stack, not the current candidate.
 > See [current reconciliation](2026-09-22-upstream-rebase.md) for active identities and decisions.

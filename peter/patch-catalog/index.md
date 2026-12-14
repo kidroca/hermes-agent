@@ -1,8 +1,12 @@
 # Hermes Agent local patch catalogue
 
+## December 14 retained stack
+
+The [December 14 reconciliation](reports/2026-12-14-upstream-reconciliation.md) maps all 19 families to the current source, tests and historical records. Earlier sections describe their dated snapshots.
+
 ## December 7 retained stack
 
-The [December 7 reconciliation](reports/2026-12-07-upstream-reconciliation.md) lists all 19 retained patch families and their current commits.
+The [December 7 reconciliation](reports/2026-12-07-upstream-reconciliation.md) lists all 19 retained patch families and their commits at that date.
 
 ## November 26 retained stack
 

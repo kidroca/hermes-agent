@@ -1,5 +1,7 @@
 # Keep personal Hindsight routing out of the shared tree
 
+> December 14, 2026 · Hindsight checkout hygiene · `6dc0c4c32d`. Only the ignore rule remains. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-10-14 (Europe/Sofia)
 - Repo: `kidroca/hermes-agent`
 - Patch ref: `94998ef764236b7fb532d93f85b68e85916f142b`

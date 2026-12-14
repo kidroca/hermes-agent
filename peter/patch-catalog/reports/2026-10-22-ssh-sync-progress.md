@@ -1,5 +1,7 @@
 # SSH sync: retain acknowledged progress across retries
 
+> December 14, 2026 · Acknowledged SSH sync progress · `67e8e353e8`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-10-22.
 - Repo / branch: `/opt/hermes-agent`, `peter/hermes-patches`.
 - Patch ref: `7afc5e3adb6d357257ca1a1a95118986e01697e9` (integrated source/test commit; prior-art credit in commit body).

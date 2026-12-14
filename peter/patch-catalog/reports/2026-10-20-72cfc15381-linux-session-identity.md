@@ -1,5 +1,7 @@
 # Linux session ownership identity — integrated patch and upstream draft
 
+> December 14, 2026 · Linux ownership across clock steps · `8b18dccfeb`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 ## Source and disposition
 
 - Approved source: `72cfc15381ea7312142833263b97b7c521cfeb83` (`fix(sessions): 🛠️ Keep Linux ownership stable across clock steps`). Parent: `410c7114c25e578698ad2357ccb3715de4a56f0d`.

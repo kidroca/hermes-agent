@@ -1,5 +1,7 @@
 # SSH file sync: move only what the remote lacks
 
+> December 14, 2026 · SSH sync traffic · `0da564cc6a` `cee47ca78a` `24fd906d81` `e9fc630999` `c8bafe5491` `1dc96da18d` `57931b642b`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 - Date: 2026-11-18
 - Repo: `/opt/hermes-agent` (Peter's fork)
 - Patch refs: `cbaa49a50d` `1618f6eb73` `dca9c5dfaf` `e41f74bc71` `bd2fd93d6e` `0bfecd9cab` `32be5d0450`

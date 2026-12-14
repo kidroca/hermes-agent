@@ -1,5 +1,7 @@
 # Close pre-agent cron fires without ghost picker sessions
 
+> December 14, 2026 · Gated cron ghost-session lifecycle · `f69421d82c`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 Date: 2026-10-30. Source: `40dcfd5a5110dbb9fee874cbc3c79acbcaa2f24a`.
 Base: `b6ffe5f6fc32` (abbreviated runtime receipt).
 

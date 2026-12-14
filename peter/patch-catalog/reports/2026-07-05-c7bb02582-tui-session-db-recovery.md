@@ -1,5 +1,7 @@
 # Recover and warn when TUI session DB is locked or unavailable
 
+> December 14, 2026 · TUI missing database handle recovery · `83af312849`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical report as of 2026-09-22. All refs, active labels, recommendations,
 > and verification below describe the dated historical stack, not the current candidate.
 > See [current reconciliation](2026-09-22-upstream-rebase.md) for active identities and decisions.

@@ -1,5 +1,7 @@
 # Avoid SSH tar metadata failures during file sync
 
+> December 14, 2026 · Portable file-only SSH uploads · `5b699148fa` `dc53e3b268` `1e9663b325` `ac793d733f` `661397b277`. See the [December 14 reconciliation](2026-12-14-upstream-reconciliation.md). Earlier references and status below are historical.
+
 > Historical report as of 2026-09-22. All refs, active labels, recommendations,
 > and verification below describe the dated historical stack, not the current candidate.
 > See [current reconciliation](2026-09-22-upstream-rebase.md) for active identities and decisions.
