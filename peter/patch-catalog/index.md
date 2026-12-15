@@ -1,8 +1,16 @@
 # Hermes Agent local patch catalogue
 
+## December 15 local addition — gateway restart inventory
+
+The local `peter/hermes-patches` stack now has 20 families, including the 19 recorded on December 14.
+
+| Source | Patch | Status |
+|---|---|---|
+| `f1f01e84cd` + `a20e094d24` | [Preserve gateway identity across manual stops](reports/2026-12-15-f1f01e84cd-gateway-restart-inventory.md) | Integrated locally. 461 tests passed, 42 skipped. High overlap with upstream PRs #147888 and #169769. macOS verification pending. |
+
 ## December 14 retained stack
 
-The [December 14 reconciliation](reports/2026-12-14-upstream-reconciliation.md) maps all 19 families to the current source, tests and historical records. Earlier sections describe their dated snapshots.
+The [December 14 reconciliation](reports/2026-12-14-upstream-reconciliation.md) maps the 19 families retained at that date to their source, tests and historical records. Earlier sections describe their dated snapshots.
 
 ## December 7 retained stack
 
