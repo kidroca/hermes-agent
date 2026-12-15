@@ -59,7 +59,7 @@ def test_known_stop_owes_only_its_profile(route, live, monkeypatch, tmp_path):
     verify._verify_fleet_after_update(out, _pre_update_plan=plan, _windows_gateway_resume=None, update_complete=False)
     assert stopped == [455]
     assert out.incomplete
-    assert host.read_host_obligation()["inventory"]["runtimes"] == [asdict(GATEWAY)]
+    assert host.read_host_obligation()["inventory"]["runtimes"] == [dict(asdict(GATEWAY), stopped_local=True)]
     assert fleet._update_owes_fleet_restart(receipt={}, pending_manual=[])
     live[:] = [CURRENT]
     assert not fleet._update_owes_fleet_restart(receipt={}, pending_manual=[])
@@ -120,4 +120,15 @@ def test_second_profile_discovered_at_stop_is_independently_owed(live):
 
 def test_single_named_gateway_needs_no_extra_successor(live):
     fleet._write_fleet_restart_pending_marker(expected_sha=HEAD, runtimes=[asdict(GATEWAY)])
+    assert not fleet._update_owes_fleet_restart(receipt={}, pending_manual=[])
+
+
+def test_foreign_checkout_cannot_replace_a_gateway_stopped_here(live):
+    plan = update_inventory.UpdatePlan(runtimes=[GATEWAY])
+    fleet._write_fleet_restart_pending_marker(expected_sha=HEAD, runtimes=[asdict(GATEWAY)])
+    verify._record_owed_gateway_inventory(plan, stopped_profiles={455: "default"})
+    live[:] = [dict(CURRENT, state=update_receipt.EXTERNAL_STATE, code_sha=OLD),
+               dict(CURRENT, profile="other", pid=27264)]
+    assert fleet._update_owes_fleet_restart(receipt={}, pending_manual=[])
+    live[1] = dict(live[1], served_profiles=["default", "other"])
     assert not fleet._update_owes_fleet_restart(receipt={}, pending_manual=[])

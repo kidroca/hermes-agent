@@ -252,10 +252,13 @@ def _record_owed_gateway_inventory(plan, stopped_unmapped_pids=(), stopped_profi
     ]
     # A stop is identified at signal time. Never borrow a profile from a previous run
     # (or even this run's plan) by PID alone: it may have been recycled.
-    named = {(row["pid"], row["profile"]) for row in rows}
+    named = {(row["pid"], row["profile"]): row for row in rows}
     for pid, profile in (stopped_profiles or {}).items():
-        if (pid, profile) not in named:
-            rows.append({"kind": "gateway", "profile": profile, "pid": pid})
+        row = named.get((pid, profile))
+        if row is None:
+            row = {"kind": "gateway", "profile": profile, "pid": pid}
+            rows.append(row)
+        row["stopped_local"] = True
     for pid in sorted(stopped_unmapped_pids):
         stop = {"kind": "gateway", "profile": None, "pid": pid, "stopped_unmapped": True}
         if any(row.get("pid") == pid and row.get("profile") for row in recorded + rows):

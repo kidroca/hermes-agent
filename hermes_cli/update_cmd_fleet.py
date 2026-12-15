@@ -428,17 +428,22 @@ def _marker_only_restart_obsolete() -> bool:
             return False  # stale / down / unknown-identity row still owes the restart
     if owed is not None and not owed - {_UNMAPPED_GATEWAY} <= covered:
         return False  # A gateway this marker owns is absent (down) or unidentifiable.
-    if owed and _UNMAPPED_GATEWAY in owed:
-        local = [row for row in fleet if not row_is_external(row)]
-        # A genuine unknown needs a local successor no named gateway explains.
-        if not (_fleet_covered_gateways(local) or set()) - owed and not legacy_stop_has_successor(inventory, local):
-            return False
+    if owed and not _local_stops_covered(inventory, owed, [row for row in fleet if not row_is_external(row)]):
+        return False
     _clear_fleet_restart_pending_marker()
     logger.debug(
         "Fleet-restart-pending marker discharged: %d gateway(s) already serve %s",
         len(fleet), target_sha[:10],
     )
     return True
+
+
+def _local_stops_covered(inventory: dict, owed: set, local: list) -> bool:
+    """A pinned checkout can cover its own profiles, never a gateway stopped by this update."""
+    covered = _fleet_covered_gateways(local) or set()
+    if any(("gateway", row.get("profile")) not in covered for row in inventory["runtimes"] if row.get("stopped_local")):
+        return False
+    return _UNMAPPED_GATEWAY not in owed or bool(covered - owed) or legacy_stop_has_successor(inventory, local)
 
 
 def _receipt_restart_phase_completed(receipt: dict) -> str | None:
