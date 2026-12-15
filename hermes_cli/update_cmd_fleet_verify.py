@@ -218,7 +218,7 @@ def _settle_units_proven_current(restart, fleet_rows: list) -> bool:
     return True
 
 
-def _record_owed_gateway_inventory(plan, stopped_unmapped_pids=()) -> None:
+def _record_owed_gateway_inventory(plan, stopped_unmapped_pids=(), stopped_profiles=None) -> None:
     """Name the pre-update gateways on the obligation once their restart is owed.
 
     The pull arms the obligation before the restart phase knows what it owes. An inventory-less
@@ -249,8 +249,18 @@ def _record_owed_gateway_inventory(plan, stopped_unmapped_pids=()) -> None:
         if getattr(runtime, "kind", None) == "gateway"
         and isinstance(getattr(runtime, "profile", None), str)
         and runtime.profile.strip() and runtime.profile != "unknown"
-    ] + [{"kind": "gateway", "profile": None, "pid": pid, "stopped_unmapped": True}
-         for pid in sorted(stopped_unmapped_pids)]
+    ]
+    # A stop is identified at signal time. Never borrow a profile from a previous run
+    # (or even this run's plan) by PID alone: it may have been recycled.
+    named = {(row["pid"], row["profile"]) for row in rows}
+    for pid, profile in (stopped_profiles or {}).items():
+        if (pid, profile) not in named:
+            rows.append({"kind": "gateway", "profile": profile, "pid": pid})
+    for pid in sorted(stopped_unmapped_pids):
+        stop = {"kind": "gateway", "profile": None, "pid": pid, "stopped_unmapped": True}
+        if any(row.get("pid") == pid and row.get("profile") for row in recorded + rows):
+            stop["profile_unresolved"] = True  # never mistake this collision for a legacy duplicate
+        rows.append(stop)
     rows = [row for row in rows if row not in recorded]
     if rows:
         # Not armed any more (a pre-restart probe settled an inventory-less record): re-arm, the
@@ -497,7 +507,9 @@ def _verify_fleet_after_update(restart, *, _pre_update_plan, _windows_gateway_re
                 # live to restart this time): keep owing it rather than clearing the obligation.
                 print("  ⚠ A gateway owed a restart by a previous update is still not serving this checkout.")
                 restart.incomplete = _gateway_owed = True
-    if getattr(restart, "stopped_unmapped_pids", None):
+    stopped_profiles = getattr(restart, "stopped_gateway_profiles", None) or {}
+    unmapped = getattr(restart, "stopped_unmapped_pids", None) or set()
+    if unmapped or stopped_profiles:
         # A gateway stopped with no successor is owed a restart, not "accounted for": keep the
         # fleet obligation armed so the startup warning names it until someone restarts it.
         restart.incomplete = _gateway_owed = True
@@ -506,12 +518,12 @@ def _verify_fleet_after_update(restart, *, _pre_update_plan, _windows_gateway_re
         # follow-up, never a failed update. The fleet obligation stays armed, every CLI start
         # warns about it, and the next `hermes update` retries the restart.
         from hermes_cli.update_receipt import record_followup
-        stopped = sorted(getattr(restart, "stopped_unmapped_pids", None) or ())
+        stopped = sorted(set(unmapped) | stopped_profiles.keys())
         record_followup("gateway_restart", _owed_restart_reason(
             restart, stopped, gateway_owed=_gateway_owed, stale_serves=_stale_serves_owed,
             down_serves=set(_dashboards_down or ())))
         with _best_effort('Fleet restart inventory not recorded: %s'):
-            _record_owed_gateway_inventory(_pre_update_plan, stopped)
+            _record_owed_gateway_inventory(_pre_update_plan, unmapped, stopped_profiles)
     if _units_settled:
         # Credited units changed the restart result; save it with the final verdict so it agrees with
         # the follow-up above.

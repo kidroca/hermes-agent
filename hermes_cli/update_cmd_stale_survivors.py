@@ -131,19 +131,20 @@ def signal_stale_fleet_survivors(fleet: list, restart, drain_budget: float) -> l
         service_pids = set(_get_service_pids(all_profiles=True))
     except Exception:
         service_pids = set()
-    labels = {row.get("pid"): str(row.get("profile") or "gateway") for row in fleet if isinstance(row, dict)}
+    profiles = {row.get("pid"): row.get("profile") for row in fleet if row.get("state") == "stale"}
     print()
     print(f"  ⚠ {len(pids)} gateway process(es) still run the pre-update code — requesting a restart")
     signalled: list[int] = []
     manual: list[int] = []
     for pid in pids:
-        label = f"{labels.get(pid, 'gateway')} (PID {pid})"
+        label = f"{profiles.get(pid) or 'gateway'} (PID {pid})"
         try:
             born = _signalled_identity(pid)
             if _drain_or_signal_gateway_for_update(pid, drain_budget, label):
                 signalled.append(pid)
                 restart.killed_pids.add(pid)
                 if pid not in service_pids:
+                    restart.record_manual_stop(pid, profiles.get(pid))
                     manual.append(pid)
             else:
                 # Still running live work past the wait: it restarts itself once idle; never stopped.
@@ -152,13 +153,9 @@ def signal_stale_fleet_survivors(fleet: list, restart, drain_budget: float) -> l
             logger.warning("Could not signal stale gateway PID %s: %s", pid, exc)
             print(f"  ⚠ {label}: could not be signalled ({exc}) — restart it by hand")
     if manual:
-        # No successor: the receipt's gateway_restart follow-up names them and the fleet
-        # obligation stays armed, so the stop is never silent (codemap §6 V7).
-        stopped = getattr(restart, "stopped_unmapped_pids", None)
-        if isinstance(stopped, set):
-            stopped.update(manual)
-        print(f"  → Stopped {len(manual)} manual gateway process(es) that had no supervisor to respawn them")
-        print("    Restart manually: hermes gateway run")
+        # A custom supervisor may still respawn these gateways. Verification owes their return.
+        print(f"  → Requested restart of {len(manual)} gateway process(es) outside known services")
+        print("    If they stay down, restart manually: hermes gateway run")
         if len(manual) > 1:
             print("    (or: hermes -p <profile> gateway run  for each profile)")
     return signalled

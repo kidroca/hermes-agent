@@ -27,6 +27,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -393,6 +394,39 @@ def clear_host_obligation() -> None:
         _owed_path().unlink(missing_ok=True)
     except OSError as exc:
         logger.debug("Could not clear host update-restart obligation: %s", exc)
+
+
+def legacy_stop_has_successor(inventory: dict, current_local: list[dict]) -> bool:
+    """Recognize the old writer's single supervised gateway plus its anonymous stop (#144754).
+
+    V1 did not record process birth or attempt IDs. Only accept the original ordered pair,
+    with supervisor and code provenance, and a different live PID serving that profile locally.
+    Extra rows, conflicting identity evidence and new unresolved stops keep the ordinary rule.
+    """
+    rows = inventory["runtimes"]
+    if len(rows) != 2:
+        return False
+    gateway, stop = rows
+    pid = gateway.get("pid")
+    if type(pid) is not int or pid <= 0 or type(stop.get("pid")) is not int:
+        return False
+    if stop.get("stopped_unmapped") is not True or stop != {
+        "kind": "gateway", "profile": None, "pid": pid, "stopped_unmapped": True,
+    }:
+        return False
+    if set(gateway) != {"kind", "profile", "pid", "supervisor", "code_sha", "code_version", "restart_via", "detail"}:
+        return False
+    if gateway["kind"] != "gateway" or gateway["detail"] != {}:
+        return False
+    if (gateway["supervisor"], gateway["restart_via"]) not in (("external", "manual"), ("launchd", "launchd")):
+        return False
+    if not isinstance(gateway["code_sha"], str) or not re.fullmatch(r"[0-9a-f]{40}", gateway["code_sha"]):
+        return False
+    return any(
+        row.get("profile") == gateway.get("profile") and row.get("code_sha") != gateway["code_sha"]
+        and type(row.get("pid")) is int and row["pid"] > 0 and row["pid"] != pid
+        for row in current_local
+    )
 
 
 def obligation_fields() -> Optional[dict[str, str]]:

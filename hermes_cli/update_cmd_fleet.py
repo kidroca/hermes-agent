@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from hermes_cli.update_cmd_common import _best_effort
-from hermes_cli.update_host_obligation import PROFILE_MARKER_NAME
+from hermes_cli.update_host_obligation import PROFILE_MARKER_NAME, legacy_stop_has_successor
 from hermes_cli.update_inventory import _gateway_service_matches_profile
 
 # Log-record parity with the origin module.
@@ -385,7 +385,8 @@ def _marker_only_restart_obsolete() -> bool:
         if fields is None:
             return False
         expected_sha = fields.get("expected_sha", "").strip()
-        owed = _marker_owed_gateways(json.loads(fields.get("inventory", "null")))
+        inventory = json.loads(fields.get("inventory", "null"))
+        owed = _marker_owed_gateways(inventory)
     except (OSError, UnicodeError, ValueError):
         return False
     if owed is not None and not owed:
@@ -427,11 +428,11 @@ def _marker_only_restart_obsolete() -> bool:
             return False  # stale / down / unknown-identity row still owes the restart
     if owed is not None and not owed - {_UNMAPPED_GATEWAY} <= covered:
         return False  # A gateway this marker owns is absent (down) or unidentifiable.
-    if owed and _UNMAPPED_GATEWAY in owed and not (_fleet_covered_gateways(
-            [row for row in fleet if not row_is_external(row)]) or set()) - owed:
-        # An unmapped stopped gateway has no identity to match, so only a local gateway that no
-        # mapped owed one explains can be its successor; another checkout's gateway never is.
-        return False
+    if owed and _UNMAPPED_GATEWAY in owed:
+        local = [row for row in fleet if not row_is_external(row)]
+        # A genuine unknown needs a local successor no named gateway explains.
+        if not (_fleet_covered_gateways(local) or set()) - owed and not legacy_stop_has_successor(inventory, local):
+            return False
     _clear_fleet_restart_pending_marker()
     logger.debug(
         "Fleet-restart-pending marker discharged: %d gateway(s) already serve %s",
@@ -1530,9 +1531,7 @@ class _GatewayRestartOutcome:
     relaunched_profiles: list
     externally_supervised_profiles: list
     killed_pids: set
-    #: Gateways stopped with NO successor (no profile mapping / relaunch could not be armed);
-    #: the summary tells the user to restart them by hand, so the fleet probe must not expect
-    #: a row for them.
+    #: Stopped without a known successor or a live profile mapping.
     stopped_unmapped_pids: set = field(default_factory=set)
     #: ``scope/name`` of every settled systemd unit; the fleet probe stops waiting for a state stamp
     #: once none of them is active or activating any more (the successor died, nothing will publish).
@@ -1556,11 +1555,20 @@ class _GatewayRestartOutcome:
     idle_on_demand_pids: set = field(default_factory=set)
     #: ``{pid: start time}`` of those gateways, read at the same moment: with the pid, which process each was.
     idle_on_demand_started: dict = field(default_factory=dict)
+    #: Manual stops identified by profile at the time of the stop.
+    stopped_gateway_profiles: dict[int, str] = field(default_factory=dict)
+
+    def record_manual_stop(self, pid: int, profile: str | None) -> None:
+        """A missing relaunch mechanism does not erase the gateway's live profile identity."""
+        if isinstance(profile, str) and profile.strip() and profile != "unknown":
+            self.stopped_gateway_profiles[pid] = profile
+        else:
+            self.stopped_unmapped_pids.add(pid)
 
     def fleet_probe_signals(self) -> tuple:
-        """``(pre_restart_pids, killed_pids)`` with the unmapped stops and the idle on-demand gateways
+        """``(pre_restart_pids, killed_pids)`` with manual stops and idle on-demand gateways
         removed — the signals that legitimately predict a fleet-matrix row."""
-        gone = self.stopped_unmapped_pids | self.idle_on_demand_pids
+        gone = self.stopped_unmapped_pids | self.stopped_gateway_profiles.keys() | self.idle_on_demand_pids
         pre = self.pre_restart_gateway_pids
         if pre is not None:
             pre = [pid for pid in pre if pid not in gone]
@@ -1603,6 +1611,16 @@ def _process_start_times(pids) -> dict:
     """``{pid: start time}`` for *pids*; None where it cannot be read."""
     from gateway.status import get_process_start_time
     return {pid: get_process_start_time(pid) for pid in pids or ()}
+
+
+def _live_gateway_profile(pid: int) -> str | None:
+    """A missing PID file need not mean a missing control socket. Never adopt a wrapper's child."""
+    from hermes_cli.update_fleet_scope import gateway_pid_home
+    from hermes_cli.update_receipt import _socket_identity
+
+    home = gateway_pid_home(pid)
+    identity = _socket_identity(Path(home)) if home else None
+    return identity[1].get("profile") if identity and identity[0] == pid else None
 
 
 def _restart_manual_gateways(out: _GatewayRestartOutcome, _drain_budget) -> None:
@@ -1672,10 +1690,12 @@ def _restart_manual_gateways(out: _GatewayRestartOutcome, _drain_budget) -> None
     for pid in manual_pids:
         if pid in profile_processes and pid not in unrestartable_pids:
             continue
+        proc = profile_processes.get(pid)
+        profile = proc.profile if proc else _live_gateway_profile(pid)
         with suppress(ProcessLookupError, PermissionError):
             os.kill(pid, _signal.SIGTERM)
             out.killed_pids.add(pid)
-            out.stopped_unmapped_pids.add(pid)
+            out.record_manual_stop(pid, profile)
 
     if out.restarted_services or out.killed_pids:
         print()
